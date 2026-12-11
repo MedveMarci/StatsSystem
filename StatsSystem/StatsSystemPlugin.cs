@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using LabApi.Events.CustomHandlers;
 using LabApi.Features;
+using LabApi.Features.Wrappers;
 using LabApi.Loader.Features.Paths;
 using LabApi.Loader.Features.Plugins;
 using MEC;
@@ -30,7 +31,7 @@ internal sealed class StatsSystemPlugin : Plugin<Config>
 
     public override string Author => "MedveMarci";
 
-    public override Version Version { get; } = new(2, 1, 2);
+    public override Version Version { get; } = new(3, 0, 0, 1);
 
     public override Version RequiredApiVersion => new(LabApiProperties.CompiledVersion);
 
@@ -59,12 +60,14 @@ internal sealed class StatsSystemPlugin : Plugin<Config>
     {
         Singleton = this;
 
-        _statsDirectory = Path.Combine(PathManager.Configs.FullName, Config.StatsDataFolder);
+        string rootDirectory = Path.Combine(PathManager.Configs.FullName, Config.StatsDataFolder);
+        _statsDirectory = Config.SeparateByPort ? Path.Combine(rootDirectory, Server.Port.ToString()) : rootDirectory;
         StatsDirectory = _statsDirectory;
         if (!Directory.Exists(_statsDirectory))
         {
             LogManager.Warn($"Stats directory not found — creating '{_statsDirectory}'.");
             Directory.CreateDirectory(_statsDirectory);
+            if (Config.SeparateByPort) CopyLegacyFiles(rootDirectory);
         }
 
         AutoConvertIfNeeded();
@@ -146,6 +149,19 @@ internal sealed class StatsSystemPlugin : Plugin<Config>
                 if (File.Exists(bakPath)) File.Delete(bakPath);
                 LogManager.Info($"Converted {data.Count} player records, removed old Binary file.");
             }
+    }
+
+    private void CopyLegacyFiles(string rootDirectory)
+    {
+        foreach (string file in Directory.GetFiles(rootDirectory))
+        {
+            string extension = Path.GetExtension(file);
+            if (!extension.Equals(".json", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".bin", StringComparison.OrdinalIgnoreCase)) continue;
+
+            string target = Path.Combine(_statsDirectory, Path.GetFileName(file));
+            File.Copy(file, target, false);
+            LogManager.Info($"Copied legacy stats file '{Path.GetFileName(file)}' into '{_statsDirectory}'.");
+        }
     }
 
     private IStorageProvider CreateProvider()

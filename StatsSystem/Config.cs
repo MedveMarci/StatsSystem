@@ -35,6 +35,9 @@ internal sealed class Config
     [Description("Folder (relative to plugin configs path) where stats files are stored.")]
     public string StatsDataFolder { get; set; } = "StatsSystem";
 
+    [Description("Store stats in a separate subfolder per server port (StatsSystem/<port>/), so multiple servers on the same machine and user don't share data. Existing shared files are copied into the port folder on first start.")]
+    public bool SeparateByPort { get; set; } = true;
+
     [Description("How often (in seconds) stats are automatically saved to disk. Minimum: 10.")]
     public int AutoSaveIntervalSeconds { get; set; } = 60;
 
