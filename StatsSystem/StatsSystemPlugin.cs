@@ -31,7 +31,7 @@ internal sealed class StatsSystemPlugin : Plugin<Config>
 
     public override string Author => "MedveMarci";
 
-    public override Version Version { get; } = new(3, 0, 0, 1);
+    public override Version Version { get; } = new(2, 2, 0, 1);
 
     public override Version RequiredApiVersion => new(LabApiProperties.CompiledVersion);
 
